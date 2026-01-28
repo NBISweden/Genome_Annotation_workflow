@@ -1,21 +1,21 @@
 process HISAT2_ALIGN {
 
-    tag "$meta.id"
+    tag "${meta.id}"
     label 'process_high'
 
     // WARN: Version information not provided by tool on CLI. Please update version string below when bumping container versions.
-    conda "bioconda::hisat2=2.2.0 bioconda::samtools=1.15.1"
-    container "ghcr.io/nbisweden/pipelines-nextflow/hisat2:2.1.0"
+    conda "bioconda::hisat2=2.2.2 bioconda::samtools=1.23"
+    container "community.wave.seqera.io/library/hisat2_samtools:6ca0ef72b662d5c8"
 
     input:
     tuple val(meta), path(reads)
-    path  index
+    path index
 
     output:
-    tuple val(meta), path("*.bam")          , emit: bam
-    tuple val(meta), path("*.log")          , emit: summary
+    tuple val(meta), path("*.bam"), emit: bam
+    tuple val(meta), path("*.log"), emit: summary
     tuple val(meta), path("*splicesite.txt"), emit: splicesites, optional: true
-    path  "versions.yml"                    , emit: versions
+    path "versions.yml", emit: versions
 
     when:
     task.ext.when == null || task.ext.when
@@ -23,25 +23,27 @@ process HISAT2_ALIGN {
     script:
     def args = task.ext.args ?: ''
     def prefix = task.ext.prefix ?: "${meta.id}"
-    def VERSION = '2.2.0' // WARN: Version information not provided by tool on CLI. Please update this string when bumping container versions.
+    def VERSION = '2.2.2'
+    // WARN: Version information not provided by tool on CLI. Please update this string when bumping container versions.
     if (meta.single_end) {
         """
         INDEX=\$( find -L ./ -name "*.1.ht2" | sed 's/.1.ht2//' )
         hisat2 \\
             -x \$INDEX \\
-            -U $reads \\
+            -U ${reads} \\
             --summary-file ${prefix}.hisat2.summary.log \\
-            --threads $task.cpus \\
-            $args \\
+            --threads ${task.cpus} \\
+            ${args} \\
             | samtools sort --threads task.cpus -o ${prefix}.bam -
 
         cat <<-END_VERSIONS > versions.yml
         "${task.process}":
-            hisat2: $VERSION
+            hisat2: ${VERSION}
             samtools: \$( samtools --version | sed '1!d; s/samtools //' )
         END_VERSIONS
         """
-    } else {
+    }
+    else {
         """
         INDEX=\$( find -L ./ -name "*.1.ht2" | sed 's/.1.ht2//' )
         hisat2 \\
@@ -49,13 +51,13 @@ process HISAT2_ALIGN {
             -1 ${reads[0]} \\
             -2 ${reads[1]} \\
             --summary-file ${prefix}.hisat2.summary.log \\
-            --threads $task.cpus \\
-            $args \\
-            | samtools sort --threads $task.cpus -o ${prefix}.bam -
+            --threads ${task.cpus} \\
+            ${args} \\
+            | samtools sort --threads ${task.cpus} -o ${prefix}.bam -
 
         cat <<-END_VERSIONS > versions.yml
         "${task.process}":
-            hisat2: $VERSION
+            hisat2: ${VERSION}
             samtools: \$( samtools --version | sed '1!d; s/samtools //' )
         END_VERSIONS
         """
