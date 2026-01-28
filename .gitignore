@@ -3,3 +3,4 @@ results/
 work/
 
 .DS_Store
+.vscode/
